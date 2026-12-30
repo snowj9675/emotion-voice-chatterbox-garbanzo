@@ -1,0 +1,45 @@
+name: TTS test
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/tts.yml", "scripts/**", "requirements.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Cache model weights
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-chatterbox-nano-v1
+
+      - name: Install (CPU-only torch)
+        run: |
+          pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: Generate speech
+        run: python scripts/generate.py scripts/philosophy.txt --out output
+
+      - name: Add timing to run summary
+        run: cat output/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tts-audio
+          path: output/
+          if-no-files-found: error
