@@ -3,7 +3,7 @@ name: TTS test
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/tts.yml", "scripts/**", "requirements.txt"]
+    paths: ["scripts/schopenhauer.txt"]
   workflow_dispatch:
 
 permissions:

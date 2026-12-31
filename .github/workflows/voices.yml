@@ -1,0 +1,47 @@
+name: Voice audition
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/voices.yml", "scripts/voices.py", "scripts/voice_sample.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Cache model weights
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-nano-whisper-v1
+          restore-keys: hf-chatterbox-nano-
+
+      - name: Install (CPU-only torch)
+        run: |
+          pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt faster-whisper
+
+      - name: Generate voice samples
+        run: python scripts/voices.py
+
+      - name: Add report to run summary
+        if: always()
+        run: test -f output/report.md && cat output/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voice-samples
+          path: output/
