@@ -40,7 +40,7 @@ if not lines:
     raise SystemExit("Script file has no spoken lines")
 
 pause = np.zeros(int(model.sr * 0.6), dtype=np.float32)
-parts, rows, gen_total, audio_total = [], [], 0.0, 0.0
+parts, rows, suspects, gen_total, audio_total = [], [], [], 0.0, 0.0
 for i, line in enumerate(lines, 1):
     t = time.time()
     wav = model.generate(line).squeeze(0).numpy().astype(np.float32)
@@ -48,14 +48,20 @@ for i, line in enumerate(lines, 1):
     dur = len(wav) / model.sr
     if dur < 1.0:
         raise SystemExit(f"Line {i} produced only {dur:.2f}s of audio")
-    sf.write(args.out / f"line_{i:02d}.wav", wav, model.sr)
+    # Flag likely skipped or repeated words for a manual listen.
+    rate = len(line) / dur
+    if not 8 <= rate <= 22:
+        suspects.append(f"line {i} ({rate:.0f} chars/s)")
+    sf.write(args.out / f"line_{i:03d}.wav", wav, model.sr)
     parts += [wav, pause]
     gen_total += took
     audio_total += dur
     rows.append(f"| {i} | {dur:.1f} | {took:.1f} |")
     print(f"line {i}: {dur:.1f}s audio in {took:.1f}s", flush=True)
 
-sf.write(args.out / "full.wav", np.concatenate(parts[:-1]), model.sr)
+full = np.concatenate(parts[:-1])
+sf.write(args.out / "full.wav", full, model.sr)
+sf.write(args.out / "full.mp3", full, model.sr)
 
 report = "\n".join([
     "## Chatterbox Nano timing",
@@ -67,6 +73,8 @@ report = "\n".join([
     "",
     f"Total: {audio_total:.1f}s of audio in {gen_total:.1f}s "
     f"({audio_total / gen_total:.2f}x realtime)",
+    "",
+    "Lines to check by ear: " + (", ".join(suspects) or "none flagged"),
 ])
 print(report)
 (args.out / "report.md").write_text(report + "\n", encoding="utf-8")

@@ -33,7 +33,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Generate speech
-        run: python scripts/generate.py scripts/philosophy.txt --out output
+        run: python scripts/generate.py scripts/schopenhauer.txt --out output
 
       - name: Add timing to run summary
         run: cat output/report.md >> "$GITHUB_STEP_SUMMARY"
